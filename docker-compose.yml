@@ -1,0 +1,32 @@
+# Local development only: the password and debug mode below are not for production.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: unimate
+      POSTGRES_PASSWORD: unimate
+      POSTGRES_DB: unimate
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unimate"]
+      interval: 3s
+      retries: 20
+
+  scoring:
+    build: .
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/openapi.json')"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: backend
+    environment:
+      DJANGO_DEBUG: "1"
+      POSTGRES_HOST: db
+      POSTGRES_PASSWORD: unimate
+      SCORING_URL: http://scoring:8000
+    ports:
+      - "8001:8001"
+    depends_on:
+      db: { condition: service_healthy }
+      scoring: { condition: service_healthy }

@@ -61,6 +61,36 @@ Top drivers: flat distance mean, combined distance mean, minimum sleep compatibi
 
 Each scored flat returns an `overall_score`, a `compatibility_label`, class `probabilities`, explanatory `metrics` (budget, sleep, hometown and faculty fit, distances, weakest link), and notes. Interactive docs are at `/docs`.
 
+## Django backend
+
+[`backend/`](backend) is a small Django REST Framework API around the scoring service. It stores the students, flats and residents, and asks the FastAPI service to rank the flats for the signed-in student.
+
+```
+client ──▶ Django REST API (JWT) ──▶ PostgreSQL
+                  └──────────────▶ FastAPI + XGBoost  POST /flat-scores
+```
+
+**Data model:** a user has one `StudentProfile`; a `Flat` has an owner and many residents; `Residency` links the two and allows one flat per student.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/auth/register/`, `POST /api/auth/token/` | Create an account, get a JWT |
+| `GET / PUT /api/profile/` | The student's own profile |
+| `/api/flats/` | List, create, edit and delete flats (only the owner can change one) |
+| `POST /api/flats/{id}/join/`, `.../leave/` | Take or leave a place; the flat's row is locked, so the last place goes to one student |
+| `GET /api/flats/matches/` | Flats with a free place, best match first |
+
+If the scoring service is down, `matches` returns 503 and the rest of the API keeps working.
+
+```bash
+docker compose up --build                            # http://127.0.0.1:8001/api/
+python backend/smoke_test.py http://127.0.0.1:8001   # sign up, add flats, rank them
+
+cd backend && pip install -r requirements.txt && DJANGO_DEBUG=1 pytest   # tests, on SQLite
+```
+
+GitHub Actions runs the tests on PostgreSQL and the full flow in Docker with the real model.
+
 ## Run locally
 
 ```bash
@@ -81,6 +111,7 @@ python evaluate_flats.py        # optional: regenerate the report
 ├── model_utils.py         # profile canonicalization and feature extraction
 ├── train_flat_model.py    # dataset generation and training
 ├── evaluate_flats.py      # holdout evaluation and report
+├── backend/               # Django REST API, tests, Dockerfile
 ├── artifacts/
 │   ├── unimate_matcher.joblib            # encoders, feature weights, student pools
 │   └── user_flat_compatibility_model/    # XGBoost model, features, metadata, data snapshot
@@ -89,4 +120,4 @@ python evaluate_flats.py        # optional: regenerate the report
 
 ## Tech stack
 
-Python · FastAPI · Pydantic · XGBoost · scikit-learn · pandas · NumPy · SciPy · Matplotlib · Hugging Face Spaces
+Python · FastAPI · Django REST Framework · PostgreSQL · Docker · Pydantic · XGBoost · scikit-learn · pandas · NumPy · SciPy · Matplotlib · Hugging Face Spaces

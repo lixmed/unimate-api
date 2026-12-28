@@ -2,7 +2,7 @@ fastapi
 uvicorn
 joblib
 numpy
-pandas
+pandas>=3.0
 scipy
 scikit-learn==1.8.0
 xgboost

@@ -1,0 +1,40 @@
+name: backend
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: unimate, POSTGRES_PASSWORD: unimate, POSTGRES_DB: unimate }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U unimate" --health-interval 3s --health-retries 20
+    env:
+      DJANGO_DEBUG: "1"
+      POSTGRES_HOST: localhost
+      POSTGRES_PASSWORD: unimate
+    defaults:
+      run: { working-directory: backend }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - run: pip install -r requirements.txt
+      - run: python manage.py makemigrations --check
+      - run: pytest
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait db scoring
+      - run: docker compose up --build --detach backend
+      - name: Run the whole flow against the real model
+        run: python backend/smoke_test.py http://localhost:8001
+      - if: failure()
+        run: docker compose logs
