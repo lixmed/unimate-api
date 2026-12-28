@@ -91,6 +91,10 @@ cd backend && pip install -r requirements.txt && DJANGO_DEBUG=1 pytest   # tests
 
 GitHub Actions runs the tests on PostgreSQL and the full flow in Docker with the real model.
 
+## Frontend
+
+[`frontend/`](frontend) is the UniMate web app, built with React, TypeScript, and Tailwind CSS by the project's frontend team: Abdullah Mohamed Megahed, Eslam Hani Abdelhamed, and Mohamed Ahmed Elsayed. It uses the team's ASP.NET Core backend, which calls the scoring service in this repository. Pages, setup, and structure are in its [README](frontend/README.md).
+
 ## Run locally
 
 ```bash
@@ -112,6 +116,7 @@ python evaluate_flats.py        # optional: regenerate the report
 ├── train_flat_model.py    # dataset generation and training
 ├── evaluate_flats.py      # holdout evaluation and report
 ├── backend/               # Django REST API, tests, Dockerfile
+├── frontend/              # React web app by the frontend team
 ├── artifacts/
 │   ├── unimate_matcher.joblib            # encoders, feature weights, student pools
 │   └── user_flat_compatibility_model/    # XGBoost model, features, metadata, data snapshot

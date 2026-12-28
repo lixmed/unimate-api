@@ -1,4 +1,5 @@
 .git
 backend
+frontend
 reports
 **/__pycache__
